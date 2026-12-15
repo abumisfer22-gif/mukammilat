@@ -287,6 +287,7 @@ function render(){
   $('t1').value=S.t1;$('bed').value=S.bed;
   $('calcTimes').textContent='العصر '+fmt(toMin(S.t1))+' · تذكير '+fmt(toMin(S.t1)+60)+' إن لم تؤشّر · المغنيسيوم '+fmt(magTime());
   tick();
+  if(typeof syncAndroid==='function')syncAndroid();
 }
 
 document.addEventListener('change',e=>{
@@ -354,6 +355,19 @@ $('copyIcs').onclick=async()=>{const t=ics();$('icsOut').textContent=t;$('icsOut
   try{await navigator.clipboard.writeText(t);$('alertStatus').textContent='تم النسخ. الصقه في ملف باسم supplements.ics وافتحه.'}catch(e){$('alertStatus').textContent='انسخ النص أدناه واحفظه في ملف باسم supplements.ics.'}};
 $('ics').hidden=false;
 $('ics').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics()],{type:'text/calendar'}));a.download='supplements.ics';document.body.appendChild(a);a.click();a.remove();$('alertStatus').textContent='افتح الملف ثم اختر «إضافة الكل» لإضافة تذكيرين يوميين حتى نهاية الكورس.'}catch(e){$('alertStatus').textContent='لم يتم التنزيل. جرّب زر النسخ.'}};
+// Android app: real daily notifications
+const AND=window.Android&&typeof Android.schedule==='function';
+let lastSched='';
+function syncAndroid(){if(!AND)return;const m=SUPS.find(x=>x.id==S.mag),k=S.t1+S.bed+S.mag;if(k==lastSched)return;lastSched=k;try{Android.schedule(toMin(S.t1),((magTime()%1440)+1440)%1440,m.nm)}catch(e){}}
+if(AND){
+  $('ics').hidden=true;$('copyIcs').hidden=true;
+  const st=()=>{let ok=true;try{ok=Android.canNotify()}catch(e){}
+    $('alertStatus').textContent=ok?'إشعارات الجوال مفعّلة: تذكير يومي وقت العصر ووقت المغنيسيوم حتى لو كان التطبيق مغلقاً.':'اسمح للتطبيق بالإشعارات حتى تصلك التذكيرات.';
+    $('enable').textContent=ok?'الإشعارات مفعّلة ✓':'السماح بالإشعارات'};
+  st();
+  $('enable').onclick=async()=>{try{Android.askPermission()}catch(e){}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){}setTimeout(st,1500)};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)st()});
+}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 }
