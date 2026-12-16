@@ -3,7 +3,7 @@
 set -euo pipefail
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/android}}"
 BT="$SDK/build-tools/35.0.0"; PJ="$SDK/platforms/android-35/android.jar"
-rm -rf build && mkdir -p build/classes build/dex build/assets && cp index.html build/assets/
+rm -rf build && mkdir -p build/classes build/dex build/assets && cp -r index.html img build/assets/
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/unsigned.apk -I "$PJ" --manifest AndroidManifest.xml -A build/assets \
   --java build/gen build/res.zip --auto-add-overlay \

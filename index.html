@@ -52,7 +52,8 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
 .chk{appearance:none;width:28px;height:28px;min-width:28px;min-height:0;background:transparent;flex:none;padding:0;aspect-ratio:1;border:2px solid var(--line);border-radius:50%;cursor:pointer;display:grid;place-items:center;margin:8px;transition:.15s}
 .chk:checked{background:var(--ok);border-color:var(--ok)}
 .chk:checked::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}
-.dot{width:10px;height:36px;border-radius:5px;flex:none}
+.ph-img{width:52px;height:65px;border-radius:12px;object-fit:cover;flex:none;border:2px solid var(--line);cursor:zoom-in;background:var(--line)}
+#zoom{position:fixed;inset:0;background:rgba(5,10,20,.85);display:none;place-items:center;z-index:10;padding:24px;cursor:zoom-out}#zoom.on{display:grid}#zoom figure{margin:0;text-align:center;color:#fff}#zoom img{width:min(80vw,320px);border-radius:20px;display:block;margin:0 auto 12px}#zoom b{font-size:18px}
 .nm{font-weight:700;font-size:15px}
 .nm .dose{font-weight:500;color:var(--mute);font-size:13px}
 .en{font-size:12px;color:var(--mute);direction:ltr;text-align:right;unicode-bidi:plaintext}
@@ -105,6 +106,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
 </style>
 </head>
 <body>
+<div id="zoom" role="dialog" aria-label="صورة المكمل"><figure><img id="zoomImg" alt=""><b id="zoomTxt"></b><div id="zoomEn" style="opacity:.8;direction:ltr"></div></figure></div>
 <div id="toast" role="alert"><p id="toastMsg"></p><button id="toastOk">تم</button></div>
 <div class="app">
 <header>
@@ -210,13 +212,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
 <script>
 {
 const SUPS=[
- {id:'d',p:1,c:'#8e44ad',nm:'فيتامين د',en:'Ronzavit D 1000 IU',tip:'مع دهون صحية'},
- {id:'k2',p:1,c:'#2d7dd2',nm:'فيتامين ك2',en:'Natural Factors K2 100 mcg',tip:'يعمل مع فيتامين د'},
- {id:'q10',p:1,c:'#1f4e9c',nm:'كيو 10',en:'Ronzavit CoQ10 200 mg',tip:'يذوب في الدهون'},
- {id:'zn',p:1,c:'#c0392b',nm:'الزنك',en:'Ronzavit Zinc 25 mg',tip:'بعد الوجبة مباشرة'},
- {id:'se',p:1,c:'#e67e22',nm:'السيلينيوم',en:'Ronzavit Selenium 200 mcg',tip:'مع الوجبة'},
- {id:'mw',p:2,c:'#5b4a8a',nm:'مغنيسيوم ماغني ويل',en:'MagniWell 300 mg',tip:'كبسولة واحدة فقط'},
- {id:'sf',p:2,c:'#b8561d',nm:'مغنيسيوم جليسينات',en:'Smart Fit Magnesium Glycinate',tip:'كبسولة واحدة فقط'}
+ {id:'d',p:1,n:120,c:'#8e44ad',nm:'فيتامين د',en:'Ronzavit D 1000 IU',tip:'مع دهون صحية'},
+ {id:'k2',p:1,n:120,c:'#2d7dd2',nm:'فيتامين ك2',en:'Natural Factors K2 100 mcg',tip:'يعمل مع فيتامين د'},
+ {id:'q10',p:1,n:60,c:'#1f4e9c',nm:'كيو 10',en:'Ronzavit CoQ10 200 mg',tip:'يذوب في الدهون'},
+ {id:'zn',p:1,n:120,c:'#c0392b',nm:'الزنك',en:'Ronzavit Zinc 25 mg',tip:'بعد الوجبة مباشرة'},
+ {id:'se',p:1,n:120,c:'#e67e22',nm:'السيلينيوم',en:'Ronzavit Selenium 200 mcg',tip:'مع الوجبة'},
+ {id:'mw',p:2,n:90,c:'#5b4a8a',nm:'مغنيسيوم ماغني ويل',en:'MagniWell 300 mg',tip:'كبسولة واحدة فقط'},
+ {id:'sf',p:2,n:60,c:'#b8561d',nm:'مغنيسيوم جليسينات',en:'Smart Fit Magnesium Glycinate',tip:'كبسولة واحدة فقط'}
 ];
 const KEY='supp-plan-v1';
 const pad=n=>String(n).padStart(2,'0');
@@ -256,7 +258,7 @@ function render(){
   $('p1time').textContent=fmt(toMin(S.t1))+' – '+fmt(toMin(S.t1)+60);
   $('p2time').textContent='نحو '+fmt(magTime())+' (قبل النوم بـ 30–60 د)';
   const row=s=>{const left=S.stock[s.id];const low=left!=null&&left<=7;
-    return `<label class="item${L[s.id]?' done':''}"><span class="dot" style="background:${s.c}"></span>
+    return `<label class="item${L[s.id]?' done':''}"><img class="ph-img" src="img/${s.id}.jpg" alt="${s.nm}" data-zoom="${s.id}" loading="lazy" style="border-color:${s.c}">
     <span style="flex:1"><div class="nm">${s.nm} <span class="dose">· كبسولة</span></div><div class="en">${s.en}</div><div class="tip">${s.tip}</div></span>
     ${left!=null?`<span class="left${low?' low':''}">${low?'⚠ ':''}${left} متبقية</span>`:''}
     <input type="checkbox" class="chk" data-id="${s.id}" aria-label="${s.nm}" ${L[s.id]?'checked':''}></label>`};
@@ -283,7 +285,7 @@ function render(){
   $('hist').innerHTML=h;
   // settings
   document.querySelectorAll('#magSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mag==S.mag));
-  $('stock').innerHTML=act.map(s=>`<span>${s.nm}</span><input type="number" min="0" inputmode="numeric" data-st="${s.id}" value="${S.stock[s.id]??''}" placeholder="العدد" aria-label="كبسولات ${s.nm}">`).join('');
+  $('stock').innerHTML=act.map(s=>`<span>${s.nm}</span><input type="number" min="0" inputmode="numeric" data-st="${s.id}" value="${S.stock[s.id]??''}" placeholder="العلبة ${s.n}" aria-label="كبسولات ${s.nm}">`).join('');
   $('t1').value=S.t1;$('bed').value=S.bed;
   $('calcTimes').textContent='العصر '+fmt(toMin(S.t1))+' · تذكير '+fmt(toMin(S.t1)+60)+' إن لم تؤشّر · المغنيسيوم '+fmt(magTime());
   tick();
@@ -302,6 +304,12 @@ document.addEventListener('change',e=>{
   save();render();
 });
 document.querySelectorAll('#magSeg button').forEach(b=>b.onclick=()=>{S.mag=b.dataset.mag;save();render()});
+
+// photo zoom
+document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;e.preventDefault();e.stopPropagation();
+  const s=SUPS.find(x=>x.id==z.dataset.zoom);$('zoomImg').src='img/'+s.id+'.jpg';$('zoomImg').alt=s.nm;$('zoomTxt').textContent=s.nm;$('zoomEn').textContent=s.en+' · '+s.n+' كبسولة';$('zoom').classList.add('on')},true);
+$('zoom').onclick=()=>$('zoom').classList.remove('on');
+document.addEventListener('keydown',e=>{if(e.key=='Escape')$('zoom').classList.remove('on')});
 
 // alerts
 let ac=null,notif=false;
