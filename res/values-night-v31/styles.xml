@@ -1,0 +1,11 @@
+<resources>
+  <style name="T" parent="android:Theme.Material.NoActionBar">
+    <item name="android:statusBarColor">#1c3461</item>
+    <item name="android:navigationBarColor">#0c1424</item>
+    
+    <item name="android:colorBackground">#0c1424</item>
+    <item name="android:windowBackground">@drawable/splash</item>
+    <item name="android:windowSplashScreenBackground">#1c3461</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_fg</item>
+  </style>
+</resources>

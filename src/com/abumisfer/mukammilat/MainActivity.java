@@ -64,6 +64,7 @@ public class MainActivity extends Activity {
     s.setDomStorageEnabled(true);
     s.setTextZoom(100);
     w.setOverScrollMode(WebView.OVER_SCROLL_NEVER);
+    w.setBackgroundColor(0);
     w.addJavascriptInterface(new Bridge(), "Android");
     w.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {

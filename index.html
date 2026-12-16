@@ -150,6 +150,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
 /* nav pill */
 nav button .ic{display:grid;place-items:center;width:58px;height:30px;border-radius:16px;transition:background .2s}
 nav button.on .ic{background:var(--moonbg)}
+.sh{display:flex;align-items:center;gap:10px}
+.si{width:32px;height:32px;border-radius:10px;background:var(--moonbg);color:var(--moon);display:grid;place-items:center;flex:none}.si svg{width:18px;height:18px}
+.jump{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}.jump::-webkit-scrollbar{display:none}
+.jump a{flex:none;min-height:36px;display:grid;place-items:center;padding:0 14px;border-radius:18px;background:var(--card);color:var(--ink);text-decoration:none;font-size:13px;font-weight:700;box-shadow:0 1px 3px rgba(20,40,80,.06)}
+.adv summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}.adv summary::-webkit-details-marker{display:none}
+.adv summary::after{content:"";width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:4px;transition:.2s}.adv[open] summary::after{transform:rotate(-135deg)}
+.card[id^="s-"]{scroll-margin-top:12px}
 </style>
 </head>
 <body>
@@ -216,15 +223,15 @@ nav button.on .ic{background:var(--moonbg)}
 </section>
 
 <section class="tab" id="tab-set">
-  <div class="card">
-    <h3>مكملاتي</h3>
-    <p class="mute" style="margin-top:-6px">فعّل أو أوقف أي مكمل، عدّله أو احذفه، أو أضف مكمل جديد بصورته. اضغط صورة أي مكمل لترى طريقة استخدامه.</p>
+  <div class="jump"><a href="#s-mine">مكملاتي</a><a href="#s-alert">التنبيه</a><a href="#s-stock">المخزون</a><a href="#s-me">حسابي</a><a href="#s-adv">متقدم</a></div>
+  <div class="card" id="s-mine">
+    <h3 class="sh"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5a5 5 0 0 1-7-7l6-6a5 5 0 0 1 7 7z"/><path d="M8.5 8.5l7 7"/></svg></span>مكملاتي</h3>
+    <p class="mute" style="margin-top:-4px">فعّل أو أوقف أي مكمل، عدّله أو احذفه، أو أضف مكمل جديد بصورته.</p>
     <div id="mine"></div>
     <button class="btn" id="addSup" style="margin-top:12px">+ إضافة مكمل</button>
   </div>
-  <div class="card">
-    <h3>الأوقات والتنبيه</h3>
-    <label class="f" style="margin-bottom:10px">اسمك (للتحية)<input id="uname" maxlength="20" placeholder="مثل: أبو مسفر"></label>
+  <div class="card" id="s-alert">
+    <h3 class="sh"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span>الأوقات والتنبيه</h3>
     <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       <label class="f">الصباح<input type="time" id="am"></label>
       <label class="f">وجبة العصر<input type="time" id="t1"></label>
@@ -233,21 +240,25 @@ nav button.on .ic{background:var(--moonbg)}
     <p class="mute" id="calcTimes"></p>
     <div class="btns">
       <label class="f" id="loudRow" hidden>صوت التنبيه<select id="loud"><option value="0">عادي (يتبع وضع الصامت)</option><option value="1">قوي (يرن حتى لو الجوال صامت)</option></select></label>
-      <button class="btn" id="enable">تفعيل التنبيه والصوت</button>
-      <button class="btn ghost" id="ics">إضافة التذكير لتقويم الجوال (.ics)</button>
-      <button class="btn ghost" id="copyIcs">نسخ نص التقويم</button>
-      <button class="btn ghost" id="test">تجربة التنبيه</button>
+      <div class="btns" style="grid-template-columns:1fr 1fr;margin:0">
+        <button class="btn" id="enable">تفعيل التنبيه</button>
+        <button class="btn ghost" id="test">تجربة التنبيه</button>
+      </div>
     </div>
-    <p class="mute" id="alertStatus">التنبيه داخل الصفحة يعمل وهي مفتوحة. ملف التقويم ينبهك على الجوال حتى لو كانت مغلقة.</p>
-    <pre id="icsOut" hidden></pre>
+    <p class="mute" id="alertStatus">التنبيه داخل الصفحة يعمل وهي مفتوحة. للتنبيه وهي مغلقة استخدم ملف التقويم من «متقدم».</p>
   </div>
-  <div class="card">
-    <h3>الكبسولات المتبقية</h3>
-    <p class="mute" style="margin-top:-6px">تنقص تلقائياً عند التأشير. اضغط «علبة جديدة» عند فتح علبة، وينبهك التطبيق قبل النفاد بأسبوع</p>
+  <div class="card" id="s-stock">
+    <h3 class="sh"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>الكبسولات المتبقية</h3>
+    <p class="mute" style="margin-top:-4px">تنقص تلقائياً عند التأشير. اضغط «علبة جديدة» عند فتح علبة.</p>
     <div class="stock" id="stock"></div>
   </div>
-  <div class="card">
-    <h3>نسخة احتياطية</h3>
+  <div class="card" id="s-me">
+    <h3 class="sh"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>حسابي</h3>
+    <label class="f">اسمك (للتحية)<input id="uname" maxlength="20" placeholder="مثل: أبو مسفر"></label>
+  </div>
+  <details class="card adv" id="s-adv">
+    <summary><h3 class="sh" style="margin:0"><span class="si"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>متقدم</h3><small class="mute">النسخة الاحتياطية والتقويم</small></summary>
+    <h3 style="margin-top:14px">نسخة احتياطية</h3>
     <p class="mute" style="margin-top:-6px">احفظ سجلّك قبل تغيير الجوال أو حذف التطبيق، واسترجعه بلصقه هنا</p>
     <div class="btns" style="grid-template-columns:1fr 1fr">
       <button class="btn" id="bkOut">حفظ نسخة</button>
@@ -255,7 +266,16 @@ nav button.on .ic{background:var(--moonbg)}
     </div>
     <textarea id="bkTxt" hidden placeholder="الصق النسخة الاحتياطية هنا" aria-label="نص النسخة الاحتياطية"></textarea>
     <p class="mute" id="bkMsg"></p>
-  </div>
+    <div id="calBox">
+      <h3 style="margin-top:14px">تقويم الجوال</h3>
+      <p class="mute" style="margin-top:-6px">يضيف تذكيرات يومية لتقويم جوالك حتى نهاية الكورس</p>
+      <div class="btns" style="grid-template-columns:1fr 1fr">
+        <button class="btn ghost" id="ics">تنزيل ملف التقويم</button>
+        <button class="btn ghost" id="copyIcs">نسخ نص التقويم</button>
+      </div>
+      <pre id="icsOut" hidden></pre>
+    </div>
+  </details>
 </section>
 <footer>© 2026 جميع الحقوق محفوظة لـ <b>أبو مسفر</b><br><span dir="ltr">abumisfer22@gmail.com</span></footer>
 </div>
@@ -566,6 +586,9 @@ $('bkIn').onclick=()=>{if($('bkTxt').hidden||!$('bkTxt').value.trim()){$('bkTxt'
   if(!bkArm){bkArm=true;$('bkIn').textContent='تأكيد الاسترجاع';$('bkMsg').textContent='سيستبدل هذا بياناتك الحالية. اضغط «تأكيد الاسترجاع».';return}
   bkArm=false;$('bkIn').textContent='استرجاع';S=Object.assign(S,d);migrate();save();$('bkTxt').hidden=true;$('bkMsg').textContent='تم الاسترجاع ✓';lastSched='';render()};
 
+// settings quick links
+document.querySelectorAll('.jump a').forEach(a=>a.onclick=e=>{e.preventDefault();const t=$(a.getAttribute('href').slice(1));if(t.tagName=='DETAILS')t.open=true;t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
+
 // photo zoom
 document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;e.preventDefault();e.stopPropagation();
   const s=byId(z.dataset.zoom);if(!s)return;$('zoomImg').hidden=!s.img;if(s.img)$('zoomImg').src=s.img;$('zoomUse').textContent=s.use||s.tip||'';$('zoomImg').alt=s.nm;$('zoomTxt').textContent=s.nm;$('zoomEn').textContent=[s.en,s.n?s.n+' كبسولة':''].filter(Boolean).join(' · ');$('zoom').classList.add('on')},true);
@@ -636,10 +659,10 @@ function syncAndroid(){if(!AND)return;const L=dayLog(today()),st={};
 window.pullAndroid=function(){if(!AND)return;let st;try{st=JSON.parse(Android.getState(today()))}catch(e){return}
   let ch=false;PORDER.forEach(p=>{if(st[p])inP(p).forEach(x=>{if(!dayLog(today())[x.id]){take(x.id,true);ch=true}})});if(ch){after();save()}render()};
 if(AND){
-  $('ics').hidden=true;$('copyIcs').hidden=true;
+  $('calBox').hidden=true;
   const st=()=>{let ok=true;try{ok=Android.canNotify()}catch(e){}
-    $('alertStatus').textContent=ok?'إشعارات الجوال مفعّلة: تذكير يومي لكل وقت حتى لو كان التطبيق مغلقاً، وتذكير ثاني إذا لم تؤشّر.':'اسمح للتطبيق بالإشعارات حتى تصلك التذكيرات.';
-    $('enable').textContent=ok?'الإشعارات مفعّلة ✓':'السماح بالإشعارات'};
+    $('alertStatus').textContent=ok?'الإشعارات مفعّلة: تذكير لكل وقت حتى لو التطبيق مغلق، وتذكير ثاني إذا لم تؤشّر.':'اسمح للتطبيق بالإشعارات حتى تصلك التذكيرات.';
+    $('enable').textContent=ok?'مفعّلة ✓':'السماح بالإشعارات'};
   st();
   $('enable').onclick=async()=>{try{Android.askPermission()}catch(e){}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){}setTimeout(st,1500)};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)st()});
