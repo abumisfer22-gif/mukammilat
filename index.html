@@ -122,17 +122,46 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:180px;overflow:auto}
 .chips button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 #edPick summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--moon);min-height:32px;display:flex;align-items:center}
+/* period colours */
+:root{--am:light-dark(#c98a00,#ffcf4a);--asr:light-dark(#e8730c,#ff9f43);--mag:light-dark(#5653d4,#a3a8ff)}
+.per{border-inline-start:5px solid var(--pc);transition:opacity .2s}
+.per .badge{background:color-mix(in srgb,var(--pc) 15%,transparent);color:var(--pc)}
+.per .ph{cursor:pointer;margin-bottom:0}
+.per.later{opacity:.62}.per.done-c{padding-block:10px}
+.per.done-c .ph small{color:var(--ok);font-weight:700}
+.per .ph .cnt{color:var(--pc)}
+.per .items{margin-top:6px}
+.allbtn{min-height:36px;padding:0 14px;border-radius:18px;border:0;background:var(--pc);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+:root[data-theme=dark] .allbtn{color:#0c1424}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .allbtn{color:#0c1424}}
+.chev{width:18px;height:18px;color:var(--mute);transition:transform .2s;flex:none}.per.open .chev{transform:rotate(180deg)}
+/* uniform photos */
+.ph-img{width:48px;height:48px;border-radius:14px;object-position:50% 58%;border:0!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--c,#888) 55%,transparent),0 2px 6px rgba(0,0,0,.12)}
+.mrow .ph-img{width:40px;height:40px;border-radius:12px}
+/* check animation */
+.chk:checked{animation:pop .28s ease}
+@keyframes pop{45%{transform:scale(1.22)}}
+@media(prefers-reduced-motion:reduce){.chk:checked{animation:none}}
+/* header extras */
+.chipline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.streak{background:rgba(255,255,255,.14);border-radius:12px;padding:1px 10px;font-size:13px;font-weight:700}
+/* celebration */
+#yay{position:fixed;inset-inline:16px;bottom:96px;max-width:420px;margin:auto;background:var(--ok);color:#fff;border-radius:18px;padding:14px 18px;font-weight:800;font-size:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);transform:translateY(30px);opacity:0;pointer-events:none;transition:.35s;z-index:9}
+#yay.on{transform:none;opacity:1}
+/* nav pill */
+nav button .ic{display:grid;place-items:center;width:58px;height:30px;border-radius:16px;transition:background .2s}
+nav button.on .ic{background:var(--moonbg)}
 </style>
 </head>
 <body>
 <div id="zoom" role="dialog" aria-label="صورة المكمل"><figure><img id="zoomImg" alt=""><b id="zoomTxt"></b><div id="zoomEn" style="opacity:.8;direction:ltr"></div><p id="zoomUse"></p></figure></div>
+<div id="yay" role="status"></div>
 <div id="toast" role="alert"><p id="toastMsg"></p><button id="toastOk">تم</button></div>
 <div class="app">
 <header>
   <div class="top">
-    <div><h1>مكملاتي اليوم</h1><div class="date" id="today"></div></div>
+    <div><h1 id="hello">مكملاتي اليوم</h1><div class="chipline"><span class="date" id="today" style="margin:0"></span><span class="streak" id="streak" hidden></span></div></div>
     <button class="thm" id="thm" aria-label="تبديل وضع الليل والنهار"></button>
-    <div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="3.5"/><circle id="arc" cx="18" cy="18" r="15.5" fill="none" stroke="#f5a524" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 100" pathLength="100"/></svg><b id="ringTxt">0/6</b></div>
+    <div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3.5"/><g id="segs"></g></svg><b id="ringTxt">0/6</b></div>
   </div>
   <div class="next">
     <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="#1c3461" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></div>
@@ -195,6 +224,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
   </div>
   <div class="card">
     <h3>الأوقات والتنبيه</h3>
+    <label class="f" style="margin-bottom:10px">اسمك (للتحية)<input id="uname" maxlength="20" placeholder="مثل: أبو مسفر"></label>
     <div class="fields" style="grid-template-columns:repeat(3,minmax(0,1fr))">
       <label class="f">الصباح<input type="time" id="am"></label>
       <label class="f">وجبة العصر<input type="time" id="t1"></label>
@@ -257,9 +287,9 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
 </div>
 
 <nav>
-  <button data-tab="day" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg>اليوم</button>
-  <button data-tab="course"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="4"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>المدة</button>
-  <button data-tab="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>الإعدادات</button>
+  <button data-tab="day" class="on"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="5"/></svg></span>اليوم</button>
+  <button data-tab="course"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="17" rx="4"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span>المدة</button>
+  <button data-tab="set"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>الإعدادات</button>
 </nav>
 
 <script>
@@ -303,8 +333,8 @@ const norm=m=>((m%1440)+1440)%1440;
 const fmt=m=>{m=norm(m);let h=Math.floor(m/60),mm=m%60,ap=h<12?'ص':'م';h=h%12||12;return h+':'+pad(mm)+' '+ap};
 const pTime=p=>p=='am'?toMin(S.am):p=='asr'?toMin(S.t1):norm(toMin(S.bed)-45);
 const dayLog=k=>S.log[k]||(S.log[k]={});
-const thumb=(x,attrs='')=>x.img?`<img class="ph-img" src="${esc(x.img)}" alt="${esc(x.nm)}" data-zoom="${esc(x.id)}" loading="lazy" style="border-color:${esc(x.c)}" ${attrs}>`
-  :`<span class="ph-img ph-txt" data-zoom="${esc(x.id)}" style="background:${esc(x.c)}">${esc((x.nm||'?').trim().charAt(0))}</span>`;
+const thumb=(x,attrs='')=>x.img?`<img class="ph-img" src="${esc(x.img)}" alt="${esc(x.nm)}" data-zoom="${esc(x.id)}" loading="lazy" style="--c:${esc(x.c)}" ${attrs}>`
+  :`<span class="ph-img ph-txt" data-zoom="${esc(x.id)}" style="background:${esc(x.c)};--c:${esc(x.c)}">${esc((x.nm||'?').trim().charAt(0))}</span>`;
 
 // theme
 const SUN=ICON.asr,MOON=ICON.mag;
@@ -325,17 +355,32 @@ show(location.hash.slice(1));
 function render(){
   const t=today(),L=dayLog(t),act=active();
   $('today').textContent=new Date().toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'});
+  {const h=new Date().getHours();$('hello').textContent=(h<12?'صباح الخير':'مساء الخير')+(S.name?'، '+S.name:'');
+    const k=streak();$('streak').hidden=k<2;$('streak').textContent='🔥 '+k+' يوم متتالي';$('uname').value=S.name||''}
   const row=s=>{const left=S.stock[s.id];const low=left!=null&&left<=7;
     return `<label class="item${L[s.id]?' done':''}">${thumb(s)}
     <span style="flex:1"><div class="nm">${esc(s.nm)} <span class="dose">· كبسولة</span></div>${s.en?`<div class="en">${esc(s.en)}</div>`:''}${s.tip?`<div class="tip">${esc(s.tip)}</div>`:''}</span>
     ${left!=null?`<span class="left${low?' low':''}">${low?'⚠ ':''}${left} متبقية</span>`:''}
     <input type="checkbox" class="chk" data-id="${esc(s.id)}" aria-label="${esc(s.nm)}" ${L[s.id]?'checked':''}></label>`};
-  const sub=p=>p=='asr'?fmt(pTime(p))+' – '+fmt(pTime(p)+60):p=='mag'?'نحو '+fmt(pTime(p))+' (قبل النوم بـ 30–60 د)':fmt(pTime(p));
-  $('periods').innerHTML=usedP().map(p=>{const l=inP(p);return `<div class="card"><div class="ph"><div class="badge ${PER[p].cls}">${ICON[p]}</div>
-    <div><h2>${PER[p].nm}</h2><small>${sub(p)}</small></div><span class="cnt">${l.filter(s=>L[s.id]).length}/${l.length}</span></div>${l.map(row).join('')}</div>`}).join('')
+  const sub=p=>p=='asr'?fmt(pTime(p))+' – '+fmt(pTime(p)+60):p=='mag'?'نحو '+fmt(pTime(p))+' · قبل النوم بساعة':fmt(pTime(p));
+  const nowM=new Date().getHours()*60+new Date().getMinutes(),up=usedP(),at=(S.at&&S.at[t])||{};
+  const firstOpen=up.find(p=>inP(p).some(x=>!L[x.id]));
+  $('periods').innerHTML=up.map(p=>{const l=inP(p),dn=l.filter(s=>L[s.id]).length,all=dn==l.length;
+    const open=UI[p]!=null?UI[p]:(!all&&(p==firstOpen||pTime(p)<=nowM+90));
+    const cls=(all&&!open?'done-c':'')+(!all&&!open?' later':'')+(open?' open':'');
+    const small=all?'✓ تم'+(at[p]!=null?' الساعة '+fmt(at[p]):''):sub(p);
+    return `<div class="card per ${cls}" style="--pc:var(--${p})"><div class="ph" data-tog="${p}" role="button" tabindex="0" aria-expanded="${open}"><div class="badge">${ICON[p]}</div>
+    <div style="flex:1"><h2>${PER[p].nm}</h2><small>${small}</small></div>
+    ${!all&&open?`<button class="allbtn" data-all="${p}">أخذتها كلها</button>`:`<span class="cnt">${dn}/${l.length}</span>`}
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></div>
+    ${open?`<div class="items">${l.map(row).join('')}</div>`:''}</div>`}).join('')
     ||'<div class="card mute">لا توجد مكملات مفعّلة. أضفها من الإعدادات.</div>';
   const done=act.filter(s=>L[s.id]).length,tot=act.length||1;
-  $('arc').setAttribute('stroke-dasharray',(done/tot*100)+' 100');
+  {const RC={am:'#ffd54a',asr:'#ff9f43',mag:'#a3a8ff'},gap=up.length>1?3:0;let off=0,g='';
+    up.forEach(p=>{const l=inP(p),w=l.length/tot*100,seg=Math.max(0,w-gap),f=seg*l.filter(x=>L[x.id]).length/l.length;
+      const c=(da,op)=>`<circle cx="18" cy="18" r="15.5" fill="none" stroke="${RC[p]}" stroke-opacity="${op}" stroke-width="3.5" pathLength="100" stroke-dasharray="${da} ${100-da}" stroke-dashoffset="${-off}"/>`;
+      g+=c(seg,.28)+(f>0?c(f,1):'');off+=w});
+    $('segs').innerHTML=g}
   $('ringTxt').textContent=done+'/'+act.length;
   // course
   const st=parseD(S.start),now=parseD(t),day=Math.floor((now-st)/864e5)+1,dur=+S.dur;
@@ -374,10 +419,24 @@ function render(){
   if(typeof syncAndroid==='function')syncAndroid();
 }
 
+const UI={};
+function streak(){const act=active();if(!act.length)return 0;const full=k=>{const l=S.log[k]||{};return act.every(s=>l[s.id])};
+  const d=new Date();if(!full(dkey(d)))d.setDate(d.getDate()-1);let n=0;while(n<999&&full(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+let yayT=0;
+function after(){const t=today(),L=dayLog(t),nm=new Date().getHours()*60+new Date().getMinutes();
+  S.at=S.at&&S.at[t]?S.at:{[t]:{}};
+  usedP().forEach(p=>{const all=inP(p).every(x=>L[x.id]);if(all&&S.at[t][p]==null)S.at[t][p]=nm;if(!all)delete S.at[t][p]});
+  const act=active();if(act.length&&act.every(x=>L[x.id])&&(!S.cel||!S.cel[t])){S.cel={[t]:1};const k=streak();
+    $('yay').textContent='🎉 أحسنت! أنهيت جرعات اليوم'+(k>1?' · '+k+' يوم متتالي':'');$('yay').classList.add('on');buzz([60,60,120]);clearTimeout(yayT);yayT=setTimeout(()=>$('yay').classList.remove('on'),3500)}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-all]');if(a){e.stopPropagation();inP(a.dataset.all).forEach(x=>take(x.id,true));buzz(40);delete UI[a.dataset.all];after();save();render();return}
+  const tg=e.target.closest('[data-tog]');if(tg){const p=tg.dataset.tog,card=tg.closest('.per');UI[p]=!card.classList.contains('open');render()}});
+document.addEventListener('keydown',e=>{const tg=e.target.closest&&e.target.closest('[data-tog]');if(tg&&(e.key=='Enter'||e.key==' ')){e.preventDefault();tg.click()}});
 const take=(id,v)=>{const L=dayLog(today());if(!!L[id]==v)return;L[id]=v;if(S.stock[id]!=null)S.stock[id]=Math.max(0,S.stock[id]+(v?-1:1))};
 document.addEventListener('change',e=>{
   const el=e.target;
-  if(el.dataset.id){take(el.dataset.id,el.checked);save();render();return}
+  if(el.dataset.id){take(el.dataset.id,el.checked);buzz(25);after();save();render();return}
+  if(el.id=='uname'){S.name=el.value.trim().slice(0,20);save();render();return}
   if(el.dataset.st){const v=el.value===''?null:Math.max(0,parseInt(el.value)||0);if(v==null)delete S.stock[el.dataset.st];else S.stock[el.dataset.st]=v;save();render();return}
   if(el.dataset.on){const x=byId(el.dataset.on);x.on=el.checked;if(x.on&&x.g)S.items.forEach(o=>{if(o!==x&&o.g==x.g)o.on=false});save();render();return}
   if(el.id=='start'&&el.value)S.start=el.value;
@@ -575,7 +634,7 @@ function syncAndroid(){if(!AND)return;const L=dayLog(today()),st={};
   const periods=usedP().map(p=>({p,m:pTime(p),rm:norm(pTime(p)+PER[p].rem),title:pTitle(p),text:pMsg(p),rtitle:'تذكير: '+pTitle(p),rtext:'لم تؤشّر بعد على: '+names(p),label:PER[p].short,time:fmt(pTime(p))}));
   const k=JSON.stringify(periods);if(k==lastSched)return;lastSched=k;try{Android.schedule2(k)}catch(e){}}
 window.pullAndroid=function(){if(!AND)return;let st;try{st=JSON.parse(Android.getState(today()))}catch(e){return}
-  let ch=false;PORDER.forEach(p=>{if(st[p])inP(p).forEach(x=>{if(!dayLog(today())[x.id]){take(x.id,true);ch=true}})});if(ch)save();render()};
+  let ch=false;PORDER.forEach(p=>{if(st[p])inP(p).forEach(x=>{if(!dayLog(today())[x.id]){take(x.id,true);ch=true}})});if(ch){after();save()}render()};
 if(AND){
   $('ics').hidden=true;$('copyIcs').hidden=true;
   const st=()=>{let ok=true;try{ok=Android.canNotify()}catch(e){}
