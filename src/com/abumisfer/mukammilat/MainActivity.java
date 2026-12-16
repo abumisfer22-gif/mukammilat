@@ -38,6 +38,11 @@ public class MainActivity extends Activity {
       try { for (String k : Alarms.PERIODS) o.put(k, p.getBoolean("done_" + k + "_" + date, false)); } catch (Exception e) {}
       return o.toString();
     }
+    @JavascriptInterface public void setLoud(boolean v) { Alarms.prefs(MainActivity.this).edit().putBoolean("loud", v).apply(); }
+    @JavascriptInterface public boolean isLoud() { return Reminder.loud(MainActivity.this); }
+    @JavascriptInterface public void testNotify() {
+      Reminder.show(MainActivity.this, "test", "تجربة التنبيه", "هذا صوت تنبيه مكملاتي. اضغط «أخذتها» للتجربة.");
+    }
     @JavascriptInterface public void share(String text) {
       Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_SUBJECT, "نسخة احتياطية - مكملاتي");
       startActivity(Intent.createChooser(i, "حفظ النسخة الاحتياطية"));

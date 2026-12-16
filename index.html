@@ -202,6 +202,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
     </div>
     <p class="mute" id="calcTimes"></p>
     <div class="btns">
+      <label class="f" id="loudRow" hidden>صوت التنبيه<select id="loud"><option value="0">عادي (يتبع وضع الصامت)</option><option value="1">قوي (يرن حتى لو الجوال صامت)</option></select></label>
       <button class="btn" id="enable">تفعيل التنبيه والصوت</button>
       <button class="btn ghost" id="ics">إضافة التذكير لتقويم الجوال (.ics)</button>
       <button class="btn ghost" id="copyIcs">نسخ نص التقويم</button>
@@ -584,6 +585,9 @@ if(AND){
   $('enable').onclick=async()=>{try{Android.askPermission()}catch(e){}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){}setTimeout(st,1500)};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)st()});
   pullAndroid();
+  if(Android.setLoud){$('loudRow').hidden=false;try{$('loud').value=Android.isLoud()?'1':'0'}catch(e){}
+    $('loud').onchange=()=>{try{Android.setLoud($('loud').value=='1');Android.testNotify()}catch(e){}};
+    $('test').onclick=()=>{try{Android.testNotify()}catch(e){alertMe('تجربة: حان وقت مكملات العصر مع الوجبة')}}}
 }
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
