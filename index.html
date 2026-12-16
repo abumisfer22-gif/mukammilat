@@ -119,6 +119,9 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
 .edimg{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.big-ph{width:72px!important;height:90px!important;background:var(--bg) center/cover;display:grid;place-items:center;font-size:12px;color:var(--mute)}
 .ai{display:none;background:var(--moonbg);border-radius:12px;padding:10px 12px;font-size:13px}.ai.on{display:block}
 #zoomUse{max-width:340px;margin:10px auto 0;font-size:14px;line-height:1.6;opacity:.95}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:180px;overflow:auto}
+.chips button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+#edPick summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--moon);min-height:32px;display:flex;align-items:center}
 </style>
 </head>
 <body>
@@ -234,6 +237,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
       <label class="mini" style="display:inline-grid;place-items:center">صورة العلبة<input type="file" accept="image/*" id="edFile" hidden></label>
       <button type="button" class="mini" id="edNoImg">بدون صورة</button>
     </div>
+    <details id="edPick"><summary>أو اختر من قائمة المكملات الشائعة</summary><div class="chips" id="chips"></div></details>
     <div class="ai" id="edAI"></div>
     <label class="f">الاسم<input id="edNm" required maxlength="40" placeholder="مثل: أوميغا 3"></label>
     <label class="f">الجرعة / الوصف<input id="edEn" maxlength="60" placeholder="مثل: 1000 ملغ · كبسولة"></label>
@@ -389,11 +393,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(
 
 // editor
 let edId=null,edImg='',edBig=null,delArm=false,SMP=null,aiCtl=null;
-function openEd(id){edId=id;delArm=false;const x=id?byId(id):{nm:'',en:'',tip:'',use:'',p:'asr',n:60,img:''};
+function openEd(id){edId=id;delArm=false;const x=id?byId(id):{nm:'',en:'',tip:'',use:'',p:'asr',n:'',img:''};
   $('edT').textContent=id?'تعديل المكمل':'مكمل جديد';$('edNm').value=x.nm;$('edEn').value=x.en||'';$('edTip').value=x.tip||'';$('edUse').value=x.use||'';$('edAI').className='ai';edBig=null;$('edP').value=x.p;$('edN').value=x.n||'';
-  edImg=x.img||'';paintPrev();if(SMP&&!id)aiMsg('اختر صورة العلبة وأتعرّف عليه تلقائياً وأكتب طريقة استخدامه.');$('edDel').hidden=!id;$('edDel').textContent='حذف المكمل';$('ed').classList.add('on');setTimeout(()=>$('edNm').focus(),50)}
+  edImg=x.img||'';paintPrev();$('edPick').open=false;if(!id)aiMsg('صوّر واجهة العلبة وأتعرّف عليه تلقائياً وأكتب طريقة استخدامه، أو اكتب اسمه.');$('edDel').hidden=!id;$('edDel').textContent='حذف المكمل';$('ed').classList.add('on');setTimeout(()=>$('edNm').focus(),50)}
 function paintPrev(){const p=$('edPrev');p.style.backgroundImage=edImg?`url("${edImg.replace(/"/g,'%22')}")`:'';p.textContent=edImg?'':'لا صورة'}
-const closeEd=()=>{$('ed').classList.remove('on');if(aiCtl)aiCtl.abort()};
+const closeEd=()=>{$('ed').classList.remove('on');if(aiCtl)aiCtl.abort();ocrSeq++};
 $('addSup').onclick=()=>openEd(null);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)openEd(b.dataset.edit)});
 $('edX').onclick=closeEd;
@@ -403,7 +407,7 @@ $('edFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
   im.onload=()=>{const W=256,H=320,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),r=Math.max(W/im.width,H/im.height),w=im.width*r,h=im.height*r;
     g.drawImage(im,(W-w)/2,(H-h)/2,w,h);edImg=c.toDataURL('image/jpeg',.72);
     const k=Math.min(1,1280/Math.max(im.width,im.height)),b=document.createElement('canvas');b.width=Math.round(im.width*k);b.height=Math.round(im.height*k);b.getContext('2d').drawImage(im,0,0,b.width,b.height);
-    URL.revokeObjectURL(u);paintPrev();b.toBlob(bl=>{edBig=bl;if(SMP)recognize()},'image/jpeg',.85)};
+    URL.revokeObjectURL(u);paintPrev();b.toBlob(bl=>{edBig=bl;if(SMP)recognize();else ocrRecognize(im)},'image/jpeg',.85)};
   im.onerror=()=>{$('edPrev').textContent='تعذّر فتح الصورة'};im.src=u;e.target.value=''};
 const aiMsg=(t,on=true)=>{$('edAI').textContent=t;$('edAI').className=on?'ai on':'ai'};
 if(window.claude&&claude.use)claude.use('sample').then(async s=>{if(!s)return;try{const l=await s.limits();if(l&&l.images){SMP=s;$('edAI').dataset.ok='1'}}catch(e){}}).catch(()=>{});
@@ -421,6 +425,67 @@ async function recognize(){if(!SMP||!edBig)return;if(aiCtl)aiCtl.abort();aiCtl=n
     if(r.use)$('edUse').value=String(r.use).slice(0,300);if(['am','asr','mag'].includes(r.p))$('edP').value=r.p;if(Number.isInteger(r.n)&&r.n>0)$('edN').value=r.n;
     aiMsg('✓ تعرّفت عليه وعبّيت البيانات. راجعها قبل الحفظ، فالقراءة الآلية ممكن تخطئ.')}
   catch(e){if(e&&e.name=='AbortError')return;aiMsg(e&&e.code=='rate_limited'?'كثرت الطلبات، جرّب بعد قليل.':e&&e.code=='not_granted'?'التعرّف على الصور غير متاح هنا. اكتب البيانات بنفسك.':'تعذّر التعرّف الآن. اكتب البيانات بنفسك.')}}
+
+// common supplements: recognition by label text or typed name
+const KB=[
+ {k:/d3.{0,12}k2|k2.{0,12}d3|د3?\s*(و|\+)\s*ك2/,nm:'فيتامين د3 + ك2',p:'asr',tip:'مع وجبة فيها دهون',use:'كبسولة واحدة يومياً مع الوجبة الرئيسية التي تحتوي دهوناً صحية لامتصاص أفضل.'},
+ {k:/vitamin\s*k|\bk-?2\b|mk-?7|menaquin|فيتامين\s*ك|ك\s*[2٢]/,nm:'فيتامين ك2',p:'asr',tip:'مع فيتامين د والوجبة',use:'كبسولة واحدة يومياً مع الوجبة ومع فيتامين د، يساعد على توجيه الكالسيوم للعظام. استشر طبيبك إن كنت تتناول مميعات الدم.'},
+ {k:/vitamin\s*d|\bd-?3\b|cholecalc|فيتامين\s*د/,nm:'فيتامين د',p:'asr',tip:'مع دهون صحية',use:'كبسولة واحدة يومياً مع وجبة فيها دهون صحية لامتصاص أفضل. حلّل مستواه بعد 3 أشهر.'},
+ {k:/q\s*-?\s*1\s*0|coq|co\s*[qa]\s*i?[1l]0|ubiquin|كيو\s*10|كو\s*كيو/,nm:'كيو 10',p:'asr',tip:'يذوب في الدهون',use:'كبسولة واحدة يومياً مع الوجبة لأنه يذوب في الدهون. تجنب أخذه ليلاً إن سبّب لك نشاطاً.'},
+ {k:/zinc|\bzn\b|زنك/,nm:'الزنك',p:'asr',tip:'بعد الوجبة مباشرة',use:'كبسولة واحدة بعد الوجبة مباشرة لتجنب الغثيان، وافصله عن المغنيسيوم والكالسيوم والحديد بساعتين.'},
+ {k:/selen|سيلين/,nm:'السيلينيوم',p:'asr',tip:'مع الوجبة',use:'كبسولة واحدة يومياً مع الوجبة، ولا تتجاوز الجرعة لأن زيادته ضارة.'},
+ {k:/magnes|glycinat|bisglyc|مغنيس|ماغني/,nm:'المغنيسيوم',p:'mag',g:'mag',tip:'كبسولة واحدة فقط',use:'كبسولة واحدة قبل النوم بـ 30–60 دقيقة، يساعد على الاسترخاء والنوم. لا تجمع بين نوعين من المغنيسيوم.'},
+ {k:/omega|fish\s*oil|\bepa\b|\bdha\b|krill|أوميغا|اوميغا|أوميجا|اوميجا|زيت\s*السمك/,nm:'أوميغا 3',p:'asr',tip:'مع الوجبة',use:'كبسولة مع الوجبة الرئيسية لتقليل الطعم السمكي وزيادة الامتصاص. استشر طبيبك إن كنت تتناول مميعات الدم.'},
+ {k:/b\s*-?\s*12|cobalamin|methylcob|ب\s*12|ب12/,nm:'فيتامين ب12',p:'am',tip:'صباحاً',use:'قرص أو كبسولة صباحاً مع الإفطار أو قبله، لأنه قد يسبب نشاطاً إن أُخذ ليلاً.'},
+ {k:/b[\s-]*complex|vitamin\s*b\b|فيتامين\s*ب\s*المركب|ب\s*المركب/,nm:'فيتامين ب المركب',p:'am',tip:'مع الإفطار',use:'كبسولة واحدة صباحاً مع الإفطار. قد يتغير لون البول للأصفر وهذا طبيعي.'},
+ {k:/\biron\b|ferrous|ferric|bisglycinate\s*iron|حديد/,nm:'الحديد',p:'am',tip:'معدة فارغة + فيتامين سي',use:'كبسولة صباحاً على معدة فارغة مع فيتامين سي أو عصير برتقال، وبعيداً عن الشاي والقهوة والكالسيوم والزنك بساعتين.'},
+ {k:/vitamin\s*c\b|ascorb|فيتامين\s*(سي|ج)\b/,nm:'فيتامين سي',p:'am',tip:'صباحاً مع الطعام',use:'قرص يومياً صباحاً مع الطعام، ويفيد أخذه مع الحديد لزيادة امتصاصه.'},
+ {k:/calcium|كالسيوم/,nm:'الكالسيوم',p:'mag',tip:'مع العشاء',use:'مع العشاء أو قبل النوم، وافصله عن الحديد والزنك بساعتين. يفضل مع فيتامين د.'},
+ {k:/multi|one\s*daily|ملتي|متعدد\s*الفيتامين/,nm:'ملتي فيتامين',p:'am',tip:'مع الإفطار',use:'قرص واحد يومياً مع الإفطار. انتبه لتكرار الزنك والسيلينيوم إن كنت تأخذها منفصلة.'},
+ {k:/biotin|بيوتين/,nm:'البيوتين',p:'am',tip:'مع الإفطار',use:'كبسولة صباحاً مع الإفطار. أخبر المختبر قبل أي تحليل دم لأنه يؤثر على بعض النتائج.'},
+ {k:/folic|folate|فوليك|فولات/,nm:'حمض الفوليك',p:'am',tip:'صباحاً',use:'قرص واحد يومياً صباحاً مع الإفطار أو بدونه.'},
+ {k:/collagen|كولاجين/,nm:'الكولاجين',p:'am',tip:'على معدة فارغة',use:'الجرعة الموصوفة على العلبة صباحاً على معدة فارغة، ويفيد أخذه مع فيتامين سي.'},
+ {k:/melatonin|ميلاتونين/,nm:'الميلاتونين',p:'mag',tip:'قبل النوم بساعة',use:'قرص قبل النوم بـ 30–60 دقيقة، ولا تقد السيارة بعده. لفترات قصيرة إلا بإشراف طبي.'},
+ {k:/ashwagandha|withania|أشواغاندا|اشواغندا|أشواجندا|اشواجندا/,nm:'الأشواغاندا',p:'mag',tip:'مساءً',use:'كبسولة مساءً أو قبل النوم مع الطعام. تجنبه في الحمل ومع أدوية الغدة دون استشارة.'},
+ {k:/probiotic|lactobac|bifido|بروبيوتيك/,nm:'البروبيوتيك',p:'am',tip:'قبل الإفطار',use:'كبسولة صباحاً قبل الإفطار بقليل أو معه، وبعيداً عن المضاد الحيوي بساعتين.'},
+ {k:/curcumin|turmeric|كركم|كركمين/,nm:'الكركم',p:'asr',tip:'مع وجبة دسمة',use:'كبسولة مع الوجبة الرئيسية، ويزيد امتصاصه مع الفلفل الأسود (بيبيرين).'},
+ {k:/vitamin\s*e\b|tocopher|فيتامين\s*(هـ|ه|e)\b/,nm:'فيتامين هـ',p:'asr',tip:'مع الوجبة',use:'كبسولة واحدة مع الوجبة لأنه يذوب في الدهون.'},
+ {k:/glucosamine|chondroitin|جلوكوزامين|غلوكوزامين/,nm:'الجلوكوزامين',p:'asr',tip:'مع الوجبة',use:'الجرعة الموصوفة مع الوجبة، ويحتاج أسابيع ليظهر أثره على المفاصل.'},
+ {k:/creatine|كرياتين/,nm:'الكرياتين',p:'am',tip:'مع الماء',use:'الجرعة الموصوفة (عادة 3–5 غرام) يومياً في أي وقت، مع شرب ماء كافٍ.'},
+ {k:/potassium|بوتاسيوم/,nm:'البوتاسيوم',p:'asr',tip:'مع الوجبة',use:'مع الوجبة وكوب ماء. استشر طبيبك إن كان لديك مرض كلى أو تتناول أدوية ضغط.'}
+];
+const normT=t=>String(t||'').toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[|\\/_]/g,' ');
+const kbMatch=t=>{t=normT(t);return KB.find(x=>x.k.test(t))};
+const kbStrength=t=>{const m=String(t).match(/(\d{1,5}(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|iu|ملغ|مجم|ميكروغرام|وحدة)\b/i);return m?m[1]+' '+m[2].replace(/ug|µg/i,'mcg'):''};
+const kbCount=t=>{const m=String(t).match(/(\d{2,3})\s*(capsules|caps|tablets|tabs|softgels|veg|vegetarian|كبسولة|قرص)/i);return m?+m[1]:0};
+function kbFill(x,{name=true,strength='',count=0}={}){
+  if(name)$('edNm').value=x.nm;$('edP').value=x.p;$('edTip').value=x.tip;$('edUse').value=x.use;
+  if(strength&&!$('edEn').value)$('edEn').value=strength;if(count)$('edN').value=count}
+function paintChips(){$('chips').innerHTML=KB.map((x,i)=>`<button type="button" data-kb="${i}">${esc(x.nm)}</button>`).join('')}
+paintChips();
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-kb]');if(!b)return;const x=KB[+b.dataset.kb];kbFill(x);$('edPick').open=false;aiMsg('✓ عبّيت بيانات «'+x.nm+'» وطريقة استخدامه. عدّل الجرعة حسب علبتك.')});
+let nmT=0;
+$('edNm').addEventListener('input',()=>{clearTimeout(nmT);nmT=setTimeout(()=>{const x=kbMatch($('edNm').value);if(x&&!$('edUse').value.trim()){kbFill(x,{name:false});aiMsg('✓ تعرّفت على «'+x.nm+'» وأضفت طريقة استخدامه.')}},500)});
+
+// on-device label reading (no internet needed after first download)
+const OCR={src:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',opts:{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'}};
+let ocrW=null,ocrSeq=0;
+const loadScript=src=>new Promise((ok,no)=>{if(window.Tesseract)return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+async function getOcr(){if(ocrW)return ocrW;await loadScript(OCR.src);ocrW=await Tesseract.createWorker('eng',1,OCR.opts);await ocrW.setParameters({tessedit_pageseg_mode:'11'});return ocrW}
+function prep(img,invert){const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const g=c.getContext('2d');g.drawImage(img,0,0,c.width,c.height);const d=g.getImageData(0,0,c.width,c.height),a=d.data;let lo=255,hi=0;
+  for(let i=0;i<a.length;i+=4){const v=a[i]*.3+a[i+1]*.59+a[i+2]*.11;a[i]=v;if(v<lo)lo=v;if(v>hi)hi=v}
+  if(invert===null){g.drawImage(img,0,0,c.width,c.height);return c}
+  const r=255/Math.max(1,hi-lo);for(let i=0;i<a.length;i+=4){let v=(a[i]-lo)*r;if(invert)v=255-v;a[i]=a[i+1]=a[i+2]=v}
+  g.putImageData(d,0,0);return c}
+async function ocrRecognize(img){const my=++ocrSeq,live=()=>my==ocrSeq&&$('ed').classList.contains('on');
+  aiMsg('جاري قراءة الملصق… (أول مرة يحتاج إنترنت لتنزيل أداة القراءة)');
+  try{const w=await getOcr();let text='';
+    for(const v of ['raw',false,true]){const {data}=await w.recognize(v=='raw'?prep(img,null):prep(img,v));text+=' '+data.text;const x=kbMatch(text);if(!live())return;
+      if(x){kbFill(x,{strength:kbStrength(text),count:kbCount(text)});aiMsg('✓ تعرّفت على «'+x.nm+'» من الملصق وأضفت طريقة استخدامه. راجع البيانات قبل الحفظ.');return}}
+    if(!live())return;aiMsg('ما قدرت أتعرّف عليه من الصورة. اكتب اسمه (عربي أو إنجليزي) أو اختره من القائمة.');$('edPick').open=true}
+  catch(e){if(!live())return;aiMsg('تعذّرت قراءة الملصق (تأكد من الإنترنت أول مرة). اكتب اسمه أو اختره من القائمة.');$('edPick').open=true}}
+
 $('edF').onsubmit=e=>{e.preventDefault();const nm=$('edNm').value.trim();if(!nm){$('edNm').focus();return}
   const v={nm,en:$('edEn').value.trim(),tip:$('edTip').value.trim(),use:$('edUse').value.trim(),p:$('edP').value,n:Math.max(1,parseInt($('edN').value)||60),img:edImg};
   if(edId)Object.assign(byId(edId),v);
