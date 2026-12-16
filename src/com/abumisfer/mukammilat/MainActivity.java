@@ -17,6 +17,21 @@ public class MainActivity extends Activity {
         .putInt("asr", asr).putInt("mag", mag).putString("magName", magName).putBoolean("on", true).apply();
       Alarms.schedule(MainActivity.this);
     }
+    @JavascriptInterface public void setState(String date, boolean asr, boolean mag) {
+      Alarms.setDone(MainActivity.this, "asr", date, asr);
+      Alarms.setDone(MainActivity.this, "mag", date, mag);
+      android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+      if (asr) nm.cancel(1);
+      if (mag) nm.cancel(2);
+    }
+    @JavascriptInterface public String getState(String date) {
+      android.content.SharedPreferences p = Alarms.prefs(MainActivity.this);
+      return "{\"asr\":" + p.getBoolean("done_asr_" + date, false) + ",\"mag\":" + p.getBoolean("done_mag_" + date, false) + "}";
+    }
+    @JavascriptInterface public void share(String text) {
+      Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_SUBJECT, "نسخة احتياطية - مكملاتي");
+      startActivity(Intent.createChooser(i, "حفظ النسخة الاحتياطية"));
+    }
     @JavascriptInterface public void askPermission() { runOnUiThread(() -> requestNotif()); }
     @JavascriptInterface public boolean canNotify() {
       return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == 0;
@@ -48,6 +63,7 @@ public class MainActivity extends Activity {
     Alarms.schedule(this);
     if (b != null) w.restoreState(b); else w.loadUrl("file:///android_asset/index.html");
   }
+  @Override protected void onResume() { super.onResume(); if (w != null) w.evaluateJavascript("window.pullAndroid&&pullAndroid()", null); }
   @Override public void onBackPressed() { if (w.canGoBack()) w.goBack(); else super.onBackPressed(); }
   @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); w.saveState(o); }
 }

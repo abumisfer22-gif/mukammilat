@@ -13,7 +13,7 @@ javac -source 8 -target 8 -nowarn -classpath "$PJ" -d build/classes \
 "$BT/d8" --min-api 24 --lib "$PJ" --output build/dex $(find build/classes -name '*.class')
 (cd build/dex && zip -q ../unsigned.apk classes.dex)
 "$BT/zipalign" -f -p 4 build/unsigned.apk build/aligned.apk
-KS="${KEYSTORE:-build/key.jks}"; PASS="${KEYSTORE_PASSWORD:-android}"
+KS="${KEYSTORE:-signing/release.jks}"; PASS="${KEYSTORE_PASSWORD:-android}"
 if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -alias app -keyalg RSA -keysize 2048 -validity 10000 \
     -storepass "$PASS" -keypass "$PASS" -dname "CN=Mukammilat"

@@ -95,7 +95,12 @@ input,select{font:inherit;font-size:16px;color:var(--ink);min-height:46px;paddin
 .btn{min-height:46px;padding:8px 16px;border-radius:12px;border:0;background:var(--navy);color:#fff;font:inherit;font-weight:700;cursor:pointer;width:100%}
 .btn.ghost{background:var(--bg);color:var(--ink)}
 .btns{display:grid;gap:8px;margin-top:12px}
-.stock{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:8px 10px;align-items:center}
+.stock{display:grid;grid-template-columns:minmax(0,1fr) 84px auto;gap:10px 8px;align-items:center}
+.stock small{display:block;color:var(--mute);font-size:12px}.stock small.low{color:var(--warn);font-weight:700}
+.mini{min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.alert{background:var(--warnbg);color:var(--ink);border-radius:20px;padding:12px 16px;margin-bottom:14px;font-size:14px}.alert b{color:var(--warn)}
+.lab{background:var(--moonbg);border-radius:20px;padding:12px 16px;margin-bottom:14px;font-size:14px}
+textarea{font:inherit;font-size:13px;width:100%;min-height:90px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;direction:ltr}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #toast{position:fixed;inset-inline:12px;top:12px;max-width:520px;margin:auto;background:var(--warn);color:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none;z-index:9;gap:12px;align-items:center;font-weight:700}
 #toast.on{display:flex}#toast p{margin:0;flex:1}#toast button{background:#fff;color:var(--warn);border:0;border-radius:10px;min-height:44px;padding:0 16px;font:inherit;font-weight:700}
@@ -123,6 +128,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
 </header>
 
 <section class="tab on" id="tab-day">
+  <div id="banners"></div>
   <div class="card">
     <div class="ph"><div class="badge sunb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div>
       <div><h2>العصر مع الوجبة</h2><small id="p1time"></small></div><span class="cnt" id="c1"></span></div>
@@ -155,6 +161,11 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
     <div class="bar"><i id="courseBar"></i></div>
     <div class="mute" id="courseEnd"></div>
     <div class="stats"><div><span class="mute">الالتزام</span><b id="adh">—</b></div><div><span class="mute">أيام كاملة</span><b id="fullDays">—</b></div></div>
+  </div>
+  <div class="card">
+    <h3>تحليل فيتامين د</h3>
+    <div style="font-weight:700" id="labTxt"></div>
+    <div class="mute" id="labSub">يُنصح بتحليل مستوى فيتامين د بعد 3 أشهر من بداية الكورس، ومراجعة الطبيب لتحديد الاستمرار.</div>
   </div>
   <div class="card">
     <h3>آخر 14 يوم</h3>
@@ -196,8 +207,18 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:6px 0 10px}
   </div>
   <div class="card">
     <h3>الكبسولات المتبقية</h3>
-    <p class="mute" style="margin-top:-6px">تنقص تلقائياً عند التأشير، وتنبهك قبل النفاد بأسبوع</p>
+    <p class="mute" style="margin-top:-6px">تنقص تلقائياً عند التأشير. اضغط «علبة جديدة» عند فتح علبة، وينبهك التطبيق قبل النفاد بأسبوع</p>
     <div class="stock" id="stock"></div>
+  </div>
+  <div class="card">
+    <h3>نسخة احتياطية</h3>
+    <p class="mute" style="margin-top:-6px">احفظ سجلّك قبل تغيير الجوال أو حذف التطبيق، واسترجعه بلصقه هنا</p>
+    <div class="btns" style="grid-template-columns:1fr 1fr">
+      <button class="btn" id="bkOut">حفظ نسخة</button>
+      <button class="btn ghost" id="bkIn">استرجاع</button>
+    </div>
+    <textarea id="bkTxt" hidden placeholder="الصق النسخة الاحتياطية هنا" aria-label="نص النسخة الاحتياطية"></textarea>
+    <p class="mute" id="bkMsg"></p>
   </div>
 </section>
 <footer>© 2026 جميع الحقوق محفوظة لـ <b>أبو مسفر</b><br><span dir="ltr">abumisfer22@gmail.com</span></footer>
@@ -283,11 +304,23 @@ function render(){
   let h='';for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const l=S.log[dkey(d)]||{},n=act.filter(s=>l[s.id]).length;
     h+=`<span class="${n==act.length?'full':n?'part':''}" title="${dkey(d)}">${d.getDate()}</span>`}
   $('hist').innerHTML=h;
+  // lab test
+  const lab=new Date(st);lab.setDate(lab.getDate()+90);const ld=Math.round((lab-now)/864e5);
+  $('labTxt').textContent=ld>0?'بعد '+ld+' يوم · '+lab.toLocaleDateString('ar',{day:'numeric',month:'long'}):'حان وقت التحليل';
+  // banners
+  let bn='';
+  const runout=s=>{const d=new Date(now);d.setDate(d.getDate()+S.stock[s.id]-(L[s.id]?0:1));return d};
+  const low=act.filter(s=>S.stock[s.id]!=null&&S.stock[s.id]<=7);
+  if(low.length)bn+=`<div class="alert"><b>اشترِ قريباً:</b> ${low.map(s=>s.nm+(S.stock[s.id]?' (باقي '+S.stock[s.id]+')':' (خلصت)')).join('، ')}</div>`;
+  if(ld<=0&&ld>-30)bn+='<div class="lab"><b>حان وقت تحليل فيتامين د.</b> راجع طبيبك بالنتيجة.</div>';
+  $('banners').innerHTML=bn;
   // settings
   document.querySelectorAll('#magSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mag==S.mag));
-  $('stock').innerHTML=act.map(s=>`<span>${s.nm}</span><input type="number" min="0" inputmode="numeric" data-st="${s.id}" value="${S.stock[s.id]??''}" placeholder="العلبة ${s.n}" aria-label="كبسولات ${s.nm}">`).join('');
+  $('stock').innerHTML=act.map(s=>{const v=S.stock[s.id];let info='العلبة '+s.n+' كبسولة';
+    if(v!=null){const r=runout(s);info=(v?'تكفي حتى '+r.toLocaleDateString('ar',{day:'numeric',month:'long'}):'خلصت')}
+    return `<span>${s.nm}<small class="${v!=null&&v<=7?'low':''}">${info}</small></span><input type="number" min="0" inputmode="numeric" data-st="${s.id}" value="${v??''}" placeholder="${s.n}" aria-label="كبسولات ${s.nm}"><button class="mini" data-new="${s.id}">علبة جديدة</button>`}).join('');
   $('t1').value=S.t1;$('bed').value=S.bed;
-  $('calcTimes').textContent='العصر '+fmt(toMin(S.t1))+' · تذكير '+fmt(toMin(S.t1)+60)+' إن لم تؤشّر · المغنيسيوم '+fmt(magTime());
+  $('calcTimes').textContent='العصر '+fmt(toMin(S.t1))+' · تذكير '+fmt(toMin(S.t1)+60)+' إن لم تؤشّر · المغنيسيوم '+fmt(magTime())+' · تذكير '+fmt(magTime()+30);
   tick();
   if(typeof syncAndroid==='function')syncAndroid();
 }
@@ -304,6 +337,20 @@ document.addEventListener('change',e=>{
   save();render();
 });
 document.querySelectorAll('#magSeg button').forEach(b=>b.onclick=()=>{S.mag=b.dataset.mag;save();render()});
+
+// new bottle
+document.addEventListener('click',e=>{const b=e.target.closest('[data-new]');if(!b)return;const s=SUPS.find(x=>x.id==b.dataset.new);S.stock[s.id]=s.n;save();render()});
+
+// backup
+$('bkOut').onclick=async()=>{const t=JSON.stringify({app:'mukammilat',v:1,data:S});
+  if(window.Android&&Android.share){try{Android.share(t);$('bkMsg').textContent='اختر مكان الحفظ، مثل واتساب لنفسك أو الملاحظات.';return}catch(e){}}
+  $('bkTxt').hidden=false;$('bkTxt').value=t;$('bkTxt').select();
+  try{await navigator.clipboard.writeText(t);$('bkMsg').textContent='تم النسخ. احفظه في الملاحظات أو أرسله لنفسك.'}catch(e){$('bkMsg').textContent='انسخ النص الظاهر واحفظه في مكان آمن.'}};
+let bkArm=false;
+$('bkIn').onclick=()=>{if($('bkTxt').hidden||!$('bkTxt').value.trim()){$('bkTxt').hidden=false;$('bkTxt').value='';$('bkTxt').focus();$('bkMsg').textContent='الصق النسخة ثم اضغط «استرجاع» مرة ثانية.';return}
+  let d;try{d=JSON.parse($('bkTxt').value);d=d.data||d;if(!d||typeof d.log!='object')throw 0}catch(e){$('bkMsg').textContent='النص غير صحيح. تأكد أنك نسخت النسخة كاملة.';return}
+  if(!bkArm){bkArm=true;$('bkIn').textContent='تأكيد الاسترجاع';$('bkMsg').textContent='سيستبدل هذا بياناتك الحالية. اضغط «تأكيد الاسترجاع».';return}
+  bkArm=false;$('bkIn').textContent='استرجاع';S=Object.assign(S,d);save();$('bkTxt').hidden=true;$('bkMsg').textContent='تم الاسترجاع ✓';lastSched='';render()};
 
 // photo zoom
 document.addEventListener('click',e=>{const z=e.target.closest('[data-zoom]');if(!z)return;e.preventDefault();e.stopPropagation();
@@ -362,11 +409,18 @@ function ics(){
 $('copyIcs').onclick=async()=>{const t=ics();$('icsOut').textContent=t;$('icsOut').hidden=false;
   try{await navigator.clipboard.writeText(t);$('alertStatus').textContent='تم النسخ. الصقه في ملف باسم supplements.ics وافتحه.'}catch(e){$('alertStatus').textContent='انسخ النص أدناه واحفظه في ملف باسم supplements.ics.'}};
 $('ics').hidden=false;
-$('ics').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics()],{type:'text/calendar'}));a.download='supplements.ics';document.body.appendChild(a);a.click();a.remove();$('alertStatus').textContent='افتح الملف ثم اختر «إضافة الكل» لإضافة تذكيرين يوميين حتى نهاية الكورس.'}catch(e){$('alertStatus').textContent='لم يتم التنزيل. جرّب زر النسخ.'}};
+let dl=null;if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+$('ics').onclick=async()=>{if(dl){try{await dl.save({filename:'supplements.ics',data:ics()});$('alertStatus').textContent='افتح الملف ليضيف التذكيرات حتى نهاية الكورس.'}catch(e){$('alertStatus').textContent='لم يتم التنزيل. جرّب زر النسخ.'}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics()],{type:'text/calendar'}));a.download='supplements.ics';document.body.appendChild(a);a.click();a.remove();$('alertStatus').textContent='افتح الملف ثم اختر «إضافة الكل» لإضافة تذكيرين يوميين حتى نهاية الكورس.'}catch(e){$('alertStatus').textContent='لم يتم التنزيل. جرّب زر النسخ.'}};
 // Android app: real daily notifications
 const AND=window.Android&&typeof Android.schedule==='function';
 let lastSched='';
-function syncAndroid(){if(!AND)return;const m=SUPS.find(x=>x.id==S.mag),k=S.t1+S.bed+S.mag;if(k==lastSched)return;lastSched=k;try{Android.schedule(toMin(S.t1),((magTime()%1440)+1440)%1440,m.nm)}catch(e){}}
+function syncAndroid(){if(!AND)return;const m=SUPS.find(x=>x.id==S.mag),L=dayLog(today());
+  try{Android.setState(today(),SUPS.filter(s=>s.p==1).every(s=>L[s.id]),!!L[S.mag])}catch(e){}
+  const k=S.t1+S.bed+S.mag;if(k==lastSched)return;lastSched=k;try{Android.schedule(toMin(S.t1),((magTime()%1440)+1440)%1440,m.nm)}catch(e){}}
+window.pullAndroid=function(){if(!AND||!Android.getState)return;let st;try{st=JSON.parse(Android.getState(today()))}catch(e){return}
+  const L=dayLog(today()),take=s=>{if(!L[s.id]){L[s.id]=true;if(S.stock[s.id]!=null)S.stock[s.id]=Math.max(0,S.stock[s.id]-1)}};
+  if(st.asr)SUPS.filter(s=>s.p==1).forEach(take);if(st.mag)take(SUPS.find(s=>s.id==S.mag));save();render()};
 if(AND){
   $('ics').hidden=true;$('copyIcs').hidden=true;
   const st=()=>{let ok=true;try{ok=Android.canNotify()}catch(e){}
@@ -376,6 +430,7 @@ if(AND){
   $('enable').onclick=async()=>{try{Android.askPermission()}catch(e){}try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume()}catch(e){}setTimeout(st,1500)};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)st()});
 }
+if(AND)pullAndroid();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
 }
